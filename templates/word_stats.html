@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="text-center mb-4">Word Statistics Analysis</h2>
+            
+            <!-- Word Statistics Containers -->
+            <div class="row">
+                <!-- Correct Words Container -->
+                <div class="col-md-3 mb-3">
+                    <div class="word-container" data-type="correct">
+                        <div class="word-header">
+                            <h4>Correct Words</h4>
+                            <span class="count">{{ word_stats.correct_words|length }}</span>
+                        </div>
+                        <div class="word-content">
+                            <ul class="word-list">
+                                {% for word in word_stats.correct_words %}
+                                <li>
+                                    <span class="word">{{ word.word }}</span>
+                                    <span class="position">(Position: {{ word.position }})</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Substitutions Container -->
+                <div class="col-md-3 mb-3">
+                    <div class="word-container" data-type="substitution">
+                        <div class="word-header">
+                            <h4>Substitutions</h4>
+                            <span class="count">{{ word_stats.substitutions|length }}</span>
+                        </div>
+                        <div class="word-content">
+                            <ul class="word-list">
+                                {% for sub in word_stats.substitutions %}
+                                <li>
+                                    <span class="original">{{ sub.original }}</span>
+                                    <span class="arrow">→</span>
+                                    <span class="predicted">{{ sub.predicted }}</span>
+                                    <span class="position">(Position: {{ sub.position }})</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insertions Container -->
+                <div class="col-md-3 mb-3">
+                    <div class="word-container" data-type="insertion">
+                        <div class="word-header">
+                            <h4>Insertions</h4>
+                            <span class="count">{{ word_stats.insertions|length }}</span>
+                        </div>
+                        <div class="word-content">
+                            <ul class="word-list">
+                                {% for ins in word_stats.insertions %}
+                                <li>
+                                    <span class="word">{{ ins.word }}</span>
+                                    <span class="position">(Position: {{ ins.position }})</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Deletions Container -->
+                <div class="col-md-3 mb-3">
+                    <div class="word-container" data-type="deletion">
+                        <div class="word-header">
+                            <h4>Deletions</h4>
+                            <span class="count">{{ word_stats.deletions|length }}</span>
+                        </div>
+                        <div class="word-content">
+                            <ul class="word-list">
+                                {% for del in word_stats.deletions %}
+                                <li>
+                                    <span class="word">{{ del.word }}</span>
+                                    <span class="position">(Position: {{ del.position }})</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.word-container {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.word-container:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+}
+
+.word-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.word-header h4 {
+    margin: 0;
+    color: #2c3e50;
+    font-size: 1.1rem;
+}
+
+.count {
+    background: rgba(255, 255, 255, 0.8);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    color: #2c3e50;
+}
+
+.word-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+}
+
+.word-container.active .word-content {
+    max-height: 500px;
+    transition: max-height 0.5s ease-in;
+}
+
+.word-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.word-list li {
+    padding: 8px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.word-list li:last-child {
+    border-bottom: none;
+}
+
+.original {
+    color: #e74c3c;
+}
+
+.predicted {
+    color: #2ecc71;
+}
+
+.arrow {
+    color: #7f8c8d;
+}
+
+.position {
+    color: #7f8c8d;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 768px) {
+    .word-container {
+        margin-bottom: 15px;
+    }
+    
+    .word-content {
+        max-height: 300px;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const containers = document.querySelectorAll('.word-container');
+    
+    containers.forEach(container => {
+        container.addEventListener('click', function() {
+            // Close all other containers
+            containers.forEach(otherContainer => {
+                if (otherContainer !== container) {
+                    otherContainer.classList.remove('active');
+                }
+            });
+            
+            // Toggle current container
+            container.classList.toggle('active');
+        });
+    });
+});
+</script>
+{% endblock %} 

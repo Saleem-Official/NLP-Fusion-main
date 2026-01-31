@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTS with Word Highlighting</title>
+    <script src="{{ url_for('static', filename='js/tts-highlight.js') }}"></script>
+</head>
+<body>
+    <div style="max-width: 800px; margin: 40px auto; padding: 20px; font-family: system-ui, -apple-system, sans-serif;">
+        <h1 style="color: #333; margin-bottom: 20px;">Text-to-Speech with Word Highlighting</h1>
+        <div id="textToRead" style="line-height: 1.6; font-size: 18px; color: #444;">
+            The quick brown fox jumps over the lazy dog. This is a demonstration of text-to-speech with word highlighting. 
+            Each word will be highlighted as it is being spoken. You can click the speaker button to start or stop the speech at any time.
+            The highlighting will automatically reset when the speech ends or is stopped.
+        </div>
+    </div>
+</body>
+</html> 

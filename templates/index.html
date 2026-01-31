@@ -1,0 +1,2706 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="container">
+    <div class="row justify-content-center">
+        <div class="col-12">
+            <h1 class="text-center mb-5">Text Comparison Analysis</h1>
+            
+            <!-- Text Input Forms -->
+            <div class="row g-4 mb-5">
+                <!-- Reference Text Section -->
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="section-title">
+                                <i class="fas fa-file-alt me-2"></i>
+                                Reference Text
+                            </h5>
+                            <div class="form-group">
+                                <div class="input-group mb-3">
+                                    <textarea class="form-control" id="reference" rows="5" placeholder="Enter or upload reference text..."></textarea>
+                                    <button class="btn btn-outline-primary" type="button" id="textToSpeechBtn" title="Convert text to speech">
+                                        <i class="fas fa-volume-up"></i>
+                                    </button>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <label class="upload-btn">
+                                        <i class="fas fa-upload"></i>
+                                        <span>Upload File</span>
+                                        <input type="file" id="referenceFile" accept=".txt,.doc,.docx,.pdf,audio/*" class="file-input">
+                                    </label>
+                                </div>
+                                <div id="referenceUploadStatus" class="upload-status mt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hypothesis Text Section -->
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="section-title">
+                                <i class="fas fa-file-alt me-2"></i>
+                                Hypothesis Text
+                            </h5>
+                            <div class="form-group">
+                                <div class="input-group mb-3">
+                                    <textarea class="form-control" id="hypothesis" rows="5" placeholder="Enter or upload hypothesis text..."></textarea>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <label class="upload-btn">
+                                        <i class="fas fa-upload"></i>
+                                        <span>Upload File</span>
+                                        <input type="file" id="hypothesisFile" accept=".txt,.doc,.docx,.pdf,audio/*" class="file-input">
+                                    </label>
+                                </div>
+                                <div id="hypothesisUploadStatus" class="upload-status mt-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compare Button -->
+            <div class="text-center mb-5">
+                <button class="btn btn-primary btn-lg" id="compareBtn">
+                    <i class="fas fa-balance-scale me-2"></i>
+                    Compare Texts
+                </button>
+            </div>
+                
+            <!-- Results Section -->
+            <div id="results" class="mt-5" style="display: none;">
+                <!-- Error Rate Box -->
+                <div class="error-box mb-4" id="werBox">
+                    <div class="d-flex align-items-center">
+                        <div>
+                            <h5 class="mb-1">Word Error Rate</h5>
+                            <p class="mb-0" id="errorRate">0.00%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toggle Buttons -->
+                <div class="toggle-section">
+                    <div class="toggle-buttons-container">
+                        <div class="toggle-group">
+                            <button class="btn btn-outline-primary toggle-btn" id="nlpMainToggle" data-target="nlpAnalysis" aria-expanded="false">
+                                <i class="fas fa-brain"></i>
+                                <span>NLP Analysis</span>
+                            </button>
+                            <div class="toggle-description">
+                                Extracts linguistic features such as named entities, part-of-speech tags, and syntactic dependencies from the Reference Text.
+                            </div>
+                        </div>
+                        
+                        <div class="toggle-group">
+                            <button class="btn btn-outline-primary toggle-btn" data-target="analysisVisualization" aria-expanded="false">
+                                <i class="fas fa-chart-bar"></i>
+                                <span>Analysis Visualization</span>
+                            </button>
+                            <div class="toggle-description">
+                                Displays charts and graphs based on the comparison between Reference and Hypothesis texts.
+                            </div>
+                        </div>
+                        
+                        <div class="toggle-group">
+                            <button class="btn btn-outline-primary toggle-btn" data-target="textDifference" aria-expanded="false">
+                                <i class="fas fa-code-compare"></i>
+                                <span>Text Difference</span>
+                            </button>
+                            <div class="toggle-description">
+                                Highlights word-level differences between Reference and Hypothesis texts (insertions, deletions, substitutions).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NLP Analysis Section -->
+                <div id="nlpAnalysis" class="toggle-content mb-5" style="display: none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <!-- Original Text Display -->
+                            <div class="text-display-section mb-4">
+                                <h6 class="mb-2">Original Reference Text</h6>
+                                <div id="originalText" class="text-display"></div>
+                            </div>
+
+                            <!-- NLP Process Buttons -->
+                            <div class="nlp-buttons mb-4">
+                                <div class="nlp-button-group">
+                                    <button class="btn btn-outline-primary" data-process="normalization" title="Convert to lowercase and remove punctuation">
+                                        <i class="fas fa-text-height"></i>
+                                        Norm
+                                    </button>
+                                    <small class="text-muted d-block mt-1">Converts all text to lowercase and removes punctuation.</small>
+                                </div>
+                                <div class="nlp-button-group">
+                                    <button class="btn btn-outline-primary" data-process="tokenization" title="Split into individual words">
+                                        <i class="fas fa-puzzle-piece"></i>
+                                        Token
+                                    </button>
+                                    <small class="text-muted d-block mt-1">Splits the text into individual words (tokens).</small>
+                                </div>
+                                <div class="nlp-button-group">
+                                    <button class="btn btn-outline-primary" data-process="stemming" title="Reduce words to root forms">
+                                        <i class="fas fa-cut"></i>
+                                        Stem
+                                    </button>
+                                    <small class="text-muted d-block mt-1">Reduces words to their root forms (e.g., "running" → "run").</small>
+                                </div>
+                                <div class="nlp-button-group">
+                                    <button class="btn btn-outline-primary" data-process="stopwords" title="Remove common words">
+                                        <i class="fas fa-filter"></i>
+                                        Stop
+                                    </button>
+                                    <small class="text-muted d-block mt-1">Removes common words like "the", "is", "and" that add little meaning.</small>
+                                </div>
+                            </div>
+
+                            <!-- Processed Text Display -->
+                            <div class="processed-text-section">
+                                <h6 class="mb-2">Processed Text</h6>
+                                <div id="processedText" class="text-display"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Visualization Section -->
+                <div id="analysisVisualization" class="toggle-content mb-5" style="display: none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="section-title">
+                                <i class="fas fa-chart-bar me-2"></i>
+                                Analysis Metrics
+                            </h5>
+                            <!-- Metrics Charts Grid -->
+                            <div class="metrics-charts-grid">
+                                <div class="card chart-card">
+                                    <div class="card-body">
+                                        <h6>WER %</h6>
+                                        <div class="chart-container">
+                                            <canvas id="werChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card chart-card">
+                                    <div class="card-body">
+                                        <h6>Error Types</h6>
+                                        <div class="chart-container">
+                                            <canvas id="errorTypeChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card chart-card">
+                                    <div class="card-body">
+                                        <h6>Confusion Matrix</h6>
+                                        <div class="chart-container">
+                                            <canvas id="confusionMatrixChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="card chart-card">
+                                    <div class="card-body">
+                                        <h6>Precision, Recall, F1-Score</h6>
+                                        <div class="chart-container">
+                                            <canvas id="metricsChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Text Difference Section -->
+                <div id="textDifference" class="toggle-content mb-5" style="display: none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="section-title">
+                                <i class="fas fa-code-compare me-2"></i>
+                                Text Difference Visualization
+                            </h5>
+                            <div class="text-difference-container">
+                                <div class="text-difference-box">
+                                    <div id="mergedDiff" class="text-difference-content" aria-label="Merged text comparison showing differences between reference and hypothesis texts"></div>
+                                </div>
+                            </div>
+                            <div class="text-difference-legend mt-4">
+                                <div class="legend-item correct">
+                                    <div class="legend-color"></div>
+                                    <div>
+                                        <div class="legend-label">Correct Words</div>
+                                        <div class="legend-description">Words that are identical in both Reference and Hypothesis at the same position</div>
+                                    </div>
+                                </div>
+                                <div class="legend-item substitute">
+                                    <div class="legend-color"></div>
+                                    <div>
+                                        <div class="legend-label">Substitutions</div>
+                                        <div class="legend-description">Words that differ at the same position in both texts</div>
+                                    </div>
+                                </div>
+                                <div class="legend-item insert">
+                                    <div class="legend-color"></div>
+                                    <div>
+                                        <div class="legend-label">Insertions</div>
+                                        <div class="legend-description">Extra words found in the Hypothesis but not in the Reference</div>
+                                    </div>
+                                </div>
+                                <div class="legend-item delete">
+                                    <div class="legend-color"></div>
+                                    <div>
+                                        <div class="legend-label">Deletions</div>
+                                        <div class="legend-description">Words present in the Reference but missing in the Hypothesis</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+                <!-- Statistics Grid -->
+                <div class="stats-grid mb-5">
+                    <div class="stat-card correct">
+                        <div class="stat-value" id="correctWords">0</div>
+                        <div class="stat-label">Correct Words</div>
+                        <div class="stat-formula">Words where Reference[i] = Hypothesis[i]</div>
+                    </div>
+                    <div class="stat-card substitute">
+                        <div class="stat-value" id="substitutions">0</div>
+                        <div class="stat-label">Substitutions</div>
+                        <div class="stat-formula">Words where Reference[i] ≠ Hypothesis[i]</div>
+                    </div>
+                    <div class="stat-card insert">
+                        <div class="stat-value" id="insertions">0</div>
+                        <div class="stat-label">Insertions</div>
+                        <div class="stat-formula">Words in Hypothesis not in Reference</div>
+                    </div>
+                    <div class="stat-card delete">
+                        <div class="stat-value" id="deletions">0</div>
+                        <div class="stat-label">Deletions</div>
+                        <div class="stat-formula">Words in Reference not in Hypothesis</div>
+                    </div>
+                </div>
+
+                <!-- Word Lists Panels -->
+                <div id="correctWordsPanel" class="collapsible-panel">
+                    <h6 class="mb-3">Correct Words</h6>
+                    <div class="word-list" id="correctWordsList"></div>
+                </div>
+
+                <div id="substitutionsPanel" class="collapsible-panel">
+                    <h6 class="mb-3">Substitutions</h6>
+                    <div class="word-list" id="substitutionsList"></div>
+                </div>
+
+                <div id="deletionsPanel" class="collapsible-panel">
+                    <h6 class="mb-3">Deletions</h6>
+                    <div class="word-list" id="deletionsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.file-upload-container {
+    margin-top: 1rem;
+}
+
+.dropdown-menu {
+    border: none;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+}
+
+.dropdown-item {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+.dropdown-item:hover {
+    background-color: var(--light-bg);
+}
+
+.file-name {
+    font-size: 0.875rem;
+    color: var(--secondary-color);
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    font-weight: 600;
+    color: var(--secondary-color);
+    border-bottom: 2px solid var(--border-color);
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: var(--light-bg);
+}
+
+.btn-outline-primary {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--primary-color);
+    color: white;
+}
+
+.btn-outline-primary.speaking {
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
+    color: white;
+}
+
+.btn-outline-primary.speaking:hover {
+    background-color: #dc2626;
+    border-color: #dc2626;
+    color: white;
+}
+
+/* Updated Toggle Button Styles */
+.toggle-btn {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: 2px solid var(--primary-color);
+    background: transparent;
+    color: var(--primary-color);
+    min-width: 160px;
+    height: 40px;
+    padding: 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex: 1;
+    white-space: nowrap;
+}
+
+.toggle-btn:hover {
+    background: rgba(var(--primary-rgb), 0.1);
+    transform: translateY(-1px);
+}
+
+.toggle-btn.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.toggle-description {
+    font-size: 0.875rem;
+    color: var(--neutral-600);
+    margin-top: 0.5rem;
+    line-height: 1.4;
+    padding: 0 0.5rem;
+    display: none;
+}
+
+.toggle-btn.active + .toggle-description {
+    display: block;
+}
+
+.toggle-content {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+    display: none;
+}
+
+.toggle-content.active {
+    opacity: 1;
+    transform: translateY(0);
+    display: block;
+}
+
+/* Toggle Buttons Container */
+.toggle-buttons-container {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .toggle-btn {
+        min-width: 140px;
+        font-size: 0.9rem;
+    }
+    
+    .toggle-buttons-container {
+        gap: 0.5rem;
+    }
+    
+    .toggle-description {
+        font-size: 0.8rem;
+    }
+}
+
+.analysis-content {
+    background: var(--neutral-200);
+    border-radius: 6px;
+    padding: 1rem;
+    font-size: 0.9rem;
+    color: var(--neutral-700);
+    min-height: 100px;
+}
+
+/* Updated NLP Analysis Styles */
+.nlp-steps {
+    background: var(--neutral-100);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+.nlp-step {
+    background: white;
+    border-radius: 8px;
+    padding: 1rem;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition-base);
+    margin-bottom: 1rem;
+}
+
+.nlp-step:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.processed-text {
+    background: var(--neutral-200);
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--neutral-700);
+    margin-top: 0.5rem;
+    word-break: break-word;
+    min-height: 50px;
+    white-space: pre-wrap;
+}
+
+.text-muted {
+    color: var(--neutral-500) !important;
+}
+
+/* Tooltip Styles */
+.tooltip {
+    position: relative;
+    cursor: help;
+}
+
+.tooltip-text {
+    visibility: hidden;
+    position: absolute;
+    z-index: 1;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--neutral-800);
+    color: white;
+    text-align: center;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    width: max-content;
+    max-width: 300px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: var(--shadow-md);
+}
+
+.tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: var(--neutral-800) transparent transparent transparent;
+}
+
+.tooltip:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+.description {
+    color: var(--neutral-600);
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+    line-height: 1.4;
+}
+
+/* Remove Floating Action Button */
+.fab-container {
+    display: none;
+}
+
+/* WER Display */
+.error-box {
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    padding: 1rem;
+    background-color: #dcfce7; /* Default green background */
+    border: 1px solid #bbf7d0;
+}
+
+.error-box.high-error {
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+}
+
+#errorRate {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #059669; /* Default green text */
+}
+
+.error-box.high-error #errorRate {
+    color: #dc2626; /* Red text for high error */
+}
+
+/* Chart Styles */
+.word-stats-chart {
+    background: white;
+    border-radius: 12px;
+    padding: 0;
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
+.chart-legend {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--neutral-700);
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+/* Word Lists */
+.word-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1rem;
+}
+
+.word-item {
+    background: var(--neutral-200);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: var(--neutral-700);
+    transition: var(--transition-base);
+}
+
+.word-item:hover {
+    background: var(--neutral-300);
+    transform: translateY(-1px);
+}
+
+.word-item.substitution {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.word-item.substitution .arrow {
+    color: var(--neutral-500);
+}
+
+/* NLP Step Completion */
+.nlp-step.completed .step-icon {
+    color: var(--success-color);
+}
+
+.nlp-step.completed .step-icon::after {
+    content: '✓';
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: var(--success-color);
+    color: white;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* NLP Analysis Styles */
+.text-display-section,
+.processed-text-section {
+    background: var(--neutral-100);
+    border-radius: 8px;
+    padding: 1rem;
+    border: 1px solid var(--neutral-200);
+    margin-bottom: 1rem;
+}
+
+.text-display {
+    background: white;
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--neutral-700);
+    min-height: 50px;
+    max-height: 200px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--neutral-400) var(--neutral-100);
+}
+
+/* Custom scrollbar styles for Webkit browsers */
+.text-display::-webkit-scrollbar {
+    width: 8px;
+}
+
+.text-display::-webkit-scrollbar-track {
+    background: var(--neutral-100);
+    border-radius: 4px;
+}
+
+.text-display::-webkit-scrollbar-thumb {
+    background-color: var(--neutral-400);
+    border-radius: 4px;
+    border: 2px solid var(--neutral-100);
+}
+
+.text-display::-webkit-scrollbar-thumb:hover {
+    background-color: var(--neutral-500);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .text-display {
+        max-height: 150px;
+    }
+}
+
+.nlp-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.nlp-buttons .btn {
+    min-width: 100px;
+    margin-bottom: 0.5rem;
+}
+
+.nlp-buttons .btn.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+/* Text Processing Styles */
+.text-unchanged {
+    color: var(--success-color);
+}
+
+.text-removed {
+    color: var(--danger-color);
+    text-decoration: line-through;
+}
+
+.text-modified {
+    color: var(--primary-color);
+}
+
+.token-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.token {
+    background: var(--neutral-200);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+}
+
+.error-message {
+    color: var(--danger-color);
+    font-size: 0.875rem;
+    padding: 0.5rem;
+    background: #fee2e2;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.text-muted {
+    color: var(--neutral-500);
+    font-style: italic;
+}
+
+/* Updated Text Difference Styles */
+.text-difference-container {
+    margin-bottom: 1rem;
+}
+
+.text-difference-box {
+    background: var(--neutral-100);
+    border-radius: 8px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.text-difference-content {
+    background: white;
+    border-radius: 6px;
+    padding: 1.5rem;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.95rem;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 200px;
+    border: 1px solid var(--neutral-200);
+}
+
+/* Updated difference highlighting styles */
+.diff-insert {
+    background-color: rgba(5, 150, 105, 0.15);
+    color: #059669;
+    padding: 0 2px;
+    border-radius: 2px;
+    font-weight: 500;
+    margin: 0 1px;
+    border: 1px solid rgba(5, 150, 105, 0.3);
+}
+
+.diff-delete {
+    background-color: rgba(220, 38, 38, 0.15);
+    color: #dc2626;
+    text-decoration: line-through;
+    padding: 0 2px;
+    border-radius: 2px;
+    font-weight: 500;
+    margin: 0 1px;
+    border: 1px solid rgba(220, 38, 38, 0.3);
+}
+
+.diff-sub-insert {
+    background-color: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+    padding: 0 2px;
+    border-radius: 2px;
+    font-weight: 500;
+    margin: 0 1px;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+/* Legend styles */
+.text-difference-legend {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    padding: 0.75rem;
+    background: var(--neutral-100);
+    border-radius: 6px;
+    margin-top: 1rem;
+    border: 1px solid var(--neutral-200);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--neutral-700);
+}
+
+.legend-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Chart Container Styles */
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+.chart-card {
+    height: 100%;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-card .card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+}
+
+.chart-card h6 {
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--neutral-700);
+}
+
+/* Metrics Charts Grid */
+.metrics-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .chart-container {
+        height: 200px;
+    }
+    
+    .metrics-charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Ensure charts are visible */
+.toggle-content.active .chart-container {
+    display: block;
+}
+
+.toggle-content.active canvas {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+}
+
+/* Word Lists Styles */
+.word-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 1rem;
+}
+
+.word-item {
+    background: var(--neutral-100);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: var(--neutral-700);
+    transition: all 0.2s ease;
+}
+
+.word-item:hover {
+    background: var(--neutral-200);
+    transform: translateY(-1px);
+}
+
+.word-item.substitution {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.word-item.substitution .arrow {
+    color: var(--neutral-500);
+}
+
+/* Legend styles */
+.text-difference-legend {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    padding: 0.75rem;
+    background: var(--neutral-100);
+    border-radius: 6px;
+    margin-top: 1rem;
+    border: 1px solid var(--neutral-200);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--neutral-700);
+}
+
+.legend-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Update Word Stats Chart Styles */
+.word-stats-chart {
+    background: white;
+    border-radius: 12px;
+    padding: 0;
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
+#wordStats {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+}
+
+/* Toggle Button Container Styles */
+.toggle-section {
+    margin-bottom: 2rem;
+}
+
+.toggle-btn {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border: 2px solid var(--primary-color);
+    background: transparent;
+    color: var(--primary-color);
+    min-width: 160px;
+    height: 40px;
+    padding: 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex: 1;
+    white-space: nowrap;
+}
+
+.toggle-btn:hover {
+    background: rgba(var(--primary-rgb), 0.1);
+    transform: translateY(-1px);
+}
+
+.toggle-btn.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.toggle-description {
+    font-size: 0.875rem;
+    color: var(--neutral-600);
+    margin-top: 0.5rem;
+    line-height: 1.4;
+    padding: 0 0.5rem;
+    display: none;
+}
+
+.toggle-btn.active + .toggle-description {
+    display: block;
+}
+
+.toggle-content {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+    display: none;
+}
+
+.toggle-content.active {
+    opacity: 1;
+    transform: translateY(0);
+    display: block;
+}
+
+/* Toggle Buttons Container */
+.toggle-buttons-container {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+    .toggle-btn {
+        min-width: 140px;
+        font-size: 0.9rem;
+    }
+    
+    .toggle-buttons-container {
+        gap: 0.5rem;
+    }
+    
+    .toggle-description {
+        font-size: 0.8rem;
+    }
+}
+
+/* Add styles for NLP button groups */
+.nlp-button-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 0.5rem;
+}
+
+.nlp-button-group small {
+    max-width: 200px;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.nlp-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.nlp-buttons .btn {
+    min-width: 100px;
+    margin-bottom: 0.5rem;
+}
+
+.nlp-buttons .btn.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+/* Chart container styles */
+.chart-container {
+    position: relative;
+    height: 256px;
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+.chart-card {
+    height: 100%;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-card .card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.chart-card h6 {
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--neutral-700);
+}
+
+.chart-card canvas {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain;
+}
+
+/* Metrics Charts Grid */
+.metrics-charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .chart-container {
+        height: 200px;
+    }
+    
+    .metrics-charts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .nlp-button-group {
+        margin: 0.5rem;
+    }
+}
+
+/* File Upload Styles */
+.upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--neutral-100);
+    border: 1px solid var(--neutral-300);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.upload-btn:hover {
+    background-color: var(--neutral-200);
+}
+
+.upload-btn i {
+    color: var(--primary-color);
+}
+
+.file-input {
+    display: none;
+}
+
+.upload-status {
+    font-size: 0.875rem;
+    min-height: 1.5rem;
+}
+
+.upload-status .processing {
+    color: var(--primary-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.upload-status .success {
+    color: var(--success-color);
+}
+
+.upload-status .error {
+    color: var(--danger-color);
+}
+
+.processing-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--primary-color);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Error Message Styles */
+.error-message {
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #dc2626;
+    padding: 0.75rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.error-message i {
+    font-size: 1rem;
+}
+
+/* Success Message Styles */
+.success-message {
+    background-color: #dcfce7;
+    border: 1px solid #bbf7d0;
+    color: #059669;
+    padding: 0.75rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.success-message i {
+    font-size: 1rem;
+}
+
+/* Processing Status Styles */
+.processing-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background-color: var(--neutral-100);
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--neutral-700);
+    transition: opacity 0.3s ease;
+}
+
+.processing-status.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.processing-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--primary-color);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Status Message Styles */
+.status-message {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.status-message .processing {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--primary-color);
+}
+
+.status-message .success-message {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--success-color);
+    background-color: #dcfce7;
+    border: 1px solid #bbf7d0;
+    padding: 0.75rem;
+    border-radius: 4px;
+}
+
+.status-message .error-message {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--danger-color);
+    background-color: #fee2e2;
+    border: 1px solid #fecaca;
+    padding: 0.75rem;
+    border-radius: 4px;
+}
+
+.processing-spinner {
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Add these styles to your existing CSS */
+#compareBtn {
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+#compareBtn.active {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+#compareBtn.active:hover {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+#compareBtn.active::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+}
+
+#compareBtn.active:hover::after {
+    transform: translateX(0);
+}
+
+/* Word Category Colors */
+:root {
+    --color-correct: #4CAF50;
+    --color-substitute: #FFC107;
+    --color-insert: #2196F3;
+    --color-delete: #F44336;
+    
+    --color-correct-bg: rgba(76, 175, 80, 0.1);
+    --color-substitute-bg: rgba(255, 193, 7, 0.1);
+    --color-insert-bg: rgba(33, 150, 243, 0.1);
+    --color-delete-bg: rgba(244, 67, 54, 0.1);
+    
+    --color-correct-border: rgba(76, 175, 80, 0.3);
+    --color-substitute-border: rgba(255, 193, 7, 0.3);
+    --color-insert-border: rgba(33, 150, 243, 0.3);
+    --color-delete-border: rgba(244, 67, 54, 0.3);
+}
+
+/* Word highlighting styles */
+.word-correct {
+    color: var(--color-correct);
+    background-color: var(--color-correct-bg);
+    border: 1px solid var(--color-correct-border);
+    padding: 2px 4px;
+    border-radius: 3px;
+    margin: 0 1px;
+}
+
+.word-substitute {
+    color: var(--color-substitute);
+    background-color: var(--color-substitute-bg);
+    border: 1px solid var(--color-substitute-border);
+    padding: 2px 4px;
+    border-radius: 3px;
+    margin: 0 1px;
+    font-weight: bold;
+}
+
+.word-insert {
+    color: var(--color-insert);
+    background-color: var(--color-insert-bg);
+    border: 1px solid var(--color-insert-border);
+    padding: 2px 4px;
+    border-radius: 3px;
+    margin: 0 1px;
+}
+
+.word-delete {
+    color: var(--color-delete);
+    background-color: var(--color-delete-bg);
+    border: 1px solid var(--color-delete-border);
+    padding: 2px 4px;
+    border-radius: 3px;
+    margin: 0 1px;
+    text-decoration: line-through;
+}
+
+/* Stats card colors */
+.stat-card.correct {
+    border-left: 4px solid var(--color-correct);
+}
+
+.stat-card.substitute {
+    border-left: 4px solid var(--color-substitute);
+}
+
+.stat-card.insert {
+    border-left: 4px solid var(--color-insert);
+}
+
+.stat-card.delete {
+    border-left: 4px solid var(--color-delete);
+}
+
+/* Word list item colors */
+.word-item.correct {
+    background-color: var(--color-correct-bg);
+    border: 1px solid var(--color-correct-border);
+    color: var(--color-correct);
+}
+
+.word-item.substitute {
+    background-color: var(--color-substitute-bg);
+    border: 1px solid var(--color-substitute-border);
+    color: var(--color-substitute);
+}
+
+.word-item.insert {
+    background-color: var(--color-insert-bg);
+    border: 1px solid var(--color-insert-border);
+    color: var(--color-insert);
+}
+
+.word-item.delete {
+    background-color: var(--color-delete-bg);
+    border: 1px solid var(--color-delete-border);
+    color: var(--color-delete);
+}
+
+/* Chart colors */
+.chart-color-correct {
+    background-color: var(--color-correct);
+}
+
+.chart-color-substitute {
+    background-color: var(--color-substitute);
+}
+
+.chart-color-insert {
+    background-color: var(--color-insert);
+}
+
+.chart-color-delete {
+    background-color: var(--color-delete);
+}
+
+/* Legend colors */
+.legend-item.correct .legend-color {
+    background-color: var(--color-correct);
+}
+
+.legend-item.substitute .legend-color {
+    background-color: var(--color-substitute);
+}
+
+.legend-item.insert .legend-color {
+    background-color: var(--color-insert);
+}
+
+.legend-item.delete .legend-color {
+    background-color: var(--color-delete);
+}
+
+/* Update existing classes to use new color variables */
+.diff-insert {
+    background-color: var(--color-insert-bg);
+    color: var(--color-insert);
+    border: 1px solid var(--color-insert-border);
+}
+
+.diff-delete {
+    background-color: var(--color-delete-bg);
+    color: var(--color-delete);
+    border: 1px solid var(--color-delete-border);
+}
+
+.diff-sub-insert {
+    background-color: var(--color-substitute-bg);
+    color: var(--color-substitute);
+    border: 1px solid var(--color-substitute-border);
+}
+
+/* Text difference legend */
+.text-difference-legend {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    padding: 1rem;
+    background: var(--neutral-100);
+    border-radius: 8px;
+    margin-top: 1rem;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.legend-item .legend-label {
+    font-weight: 500;
+}
+
+.legend-item .legend-description {
+    font-size: 0.75rem;
+    color: var(--neutral-600);
+    margin-top: 0.25rem;
+}
+
+/* Statistics Grid Styles */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    transition: transform 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 1rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.stat-formula {
+    font-size: 0.875rem;
+    color: var(--neutral-600);
+    font-family: 'Consolas', monospace;
+    padding: 0.5rem;
+    background: var(--neutral-100);
+    border-radius: 4px;
+    margin-top: 0.5rem;
+}
+
+/* Update stat card colors */
+.stat-card.correct .stat-value {
+    color: var(--color-correct);
+}
+
+.stat-card.substitute .stat-value {
+    color: var(--color-substitute);
+}
+
+.stat-card.insert .stat-value {
+    color: var(--color-insert);
+}
+
+.stat-card.delete .stat-value {
+    color: var(--color-delete);
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+// Updated Toggle Buttons Functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Global variables
+    const referenceInput = document.getElementById('reference');
+    const hypothesisInput = document.getElementById('hypothesis');
+    const toggleButtons = document.querySelectorAll('.toggle-btn');
+    const toggleContents = document.querySelectorAll('.toggle-content');
+    const compareBtn = document.getElementById('compareBtn');
+    const resultsSection = document.getElementById('results');
+    const textToSpeechBtn = document.getElementById('textToSpeechBtn');
+    
+    // NLP Processing Functions
+    function normalizeText(text) {
+        return text.toLowerCase().replace(/[^\w\s]/g, '');
+    }
+    
+    function tokenizeText(text) {
+        return text.split(/\s+/).filter(word => word.length > 0);
+    }
+    
+    function stemWord(word) {
+        // Simple stemming implementation (can be replaced with a more sophisticated algorithm)
+        const suffixes = ['ing', 'ed', 's', 'es', 'ly', 'ment', 'ness', 'ful', 'less'];
+        for (const suffix of suffixes) {
+            if (word.endsWith(suffix)) {
+                return word.slice(0, -suffix.length);
+            }
+        }
+        return word;
+    }
+    
+    function removeStopwords(words) {
+        const stopwords = new Set([
+            'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'i',
+            'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at',
+            'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she',
+            'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there', 'their', 'what'
+        ]);
+        return words.filter(word => !stopwords.has(word.toLowerCase()));
+    }
+    
+    // NLP Button Click Handlers
+    const nlpButtons = document.querySelectorAll('.nlp-buttons .btn');
+    nlpButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const process = this.dataset.process;
+            const originalText = document.getElementById('originalText').textContent;
+            let processedText = '';
+            
+            // Remove active class from all buttons
+            nlpButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            switch(process) {
+                case 'normalization':
+                    processedText = normalizeText(originalText);
+                    break;
+                    
+                case 'tokenization':
+                    const tokens = tokenizeText(originalText);
+                    processedText = tokens.join(' ');
+                    break;
+                    
+                case 'stemming':
+                    const words = tokenizeText(originalText);
+                    processedText = words.map(stemWord).join(' ');
+                    break;
+                    
+                case 'stopwords':
+                    const wordList = tokenizeText(originalText);
+                    processedText = removeStopwords(wordList).join(' ');
+                    break;
+            }
+            
+            // Update the processed text display
+            const processedTextElement = document.getElementById('processedText');
+            if (processedTextElement) {
+                processedTextElement.textContent = processedText;
+            }
+        });
+    });
+    
+    // File Upload Processing Indicator
+    function createProcessingIndicator() {
+        const indicator = document.createElement('div');
+        indicator.className = 'processing-indicator';
+        indicator.setAttribute('aria-live', 'polite');
+        indicator.innerHTML = `
+            <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <span>File is processing...</span>
+        `;
+        return indicator;
+    }
+    
+    function handleFileUpload(input, targetTextarea) {
+        const file = input.files[0];
+        if (!file) return;
+        
+        // Create and show processing indicator
+        const indicator = createProcessingIndicator();
+        const container = input.closest('.form-group');
+        container.appendChild(indicator);
+        
+        // Simulate file processing (replace with actual file processing logic)
+        setTimeout(() => {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                targetTextarea.value = e.target.result;
+                // Remove processing indicator
+                indicator.remove();
+            };
+            reader.readAsText(file);
+        }, 1000);
+    }
+    
+    // Add file upload handlers
+    const fileInputs = document.querySelectorAll('.file-input');
+    fileInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            const targetId = this.id === 'referenceFile' ? 'reference' : 'hypothesis';
+            const targetTextarea = document.getElementById(targetId);
+            handleFileUpload(this, targetTextarea);
+        });
+    });
+    
+    // Compare button click handler
+    compareBtn.addEventListener('click', function() {
+        const referenceText = referenceInput.value.trim();
+        const hypothesisText = hypothesisInput.value.trim();
+        
+        // Validate inputs
+        if (!referenceText || !hypothesisText) {
+            alert('Please enter both reference and hypothesis texts to compare.');
+            return;
+        }
+        
+        // Toggle results section visibility
+        if (resultsSection.style.display === 'block') {
+            resultsSection.style.display = 'none';
+            // Reset button state
+            this.classList.remove('active');
+            this.setAttribute('aria-expanded', 'false');
+            // Hide all toggle contents
+            hideAllContents();
+            deactivateAllButtons();
+        } else {
+            resultsSection.style.display = 'block';
+            // Set button state
+            this.classList.add('active');
+            this.setAttribute('aria-expanded', 'true');
+            
+            // Calculate and update WER
+            const wer = calculateWER(referenceText, hypothesisText);
+            const werBox = document.getElementById('werBox');
+            const errorRate = document.getElementById('errorRate');
+            
+            if (werBox && errorRate) {
+                errorRate.textContent = `${(wer * 100).toFixed(2)}%`;
+                werBox.className = wer > 0.5 ? 'error-box high-error mb-4' : 'error-box mb-4';
+            }
+            
+            // Update word statistics
+            const stats = calculateWordStats(referenceText, hypothesisText);
+            updateStatsGrid(stats);
+            updateWordStatsChart(stats);
+            
+            // Update word lists
+            updateWordLists(stats);
+            
+            // Update metrics charts
+            updateMetricsCharts({
+                wer: wer,
+                word_stats: stats,
+                metrics: calculateMetrics(referenceText, hypothesisText)
+            });
+            
+            // Update text differences
+            updateTextDifferences();
+        }
+    });
+    
+    function hideAllContents() {
+        toggleContents.forEach(content => {
+            content.style.display = 'none';
+            content.style.opacity = '0';
+            content.style.transform = 'translateY(-10px)';
+            content.classList.remove('active');
+        });
+    }
+    
+    function deactivateAllButtons() {
+        toggleButtons.forEach(button => {
+            button.classList.remove('active');
+            button.setAttribute('aria-expanded', 'false');
+        });
+    }
+    
+    function updateContent(targetId) {
+        const targetContent = document.getElementById(targetId);
+        if (!targetContent) return;
+        
+        // Update content based on reference text
+        const referenceText = referenceInput.value.trim();
+        const hypothesisText = hypothesisInput.value.trim();
+        
+        switch(targetId) {
+            case 'nlpAnalysis':
+                if (referenceText) {
+                    document.getElementById('originalText').textContent = referenceText;
+                }
+                break;
+                
+            case 'analysisVisualization':
+                if (referenceText && hypothesisText) {
+                    updateMetricsCharts({
+                        wer: calculateWER(referenceText, hypothesisText),
+                        word_stats: calculateWordStats(referenceText, hypothesisText),
+                        metrics: calculateMetrics(referenceText, hypothesisText)
+                    });
+                }
+                break;
+        }
+    }
+    
+    toggleButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const targetId = this.dataset.target;
+            const targetContent = document.getElementById(targetId);
+            
+            // If the clicked button is already active, deactivate it
+            if (this.classList.contains('active')) {
+                this.classList.remove('active');
+                this.setAttribute('aria-expanded', 'false');
+                targetContent.style.display = 'none';
+                targetContent.style.opacity = '0';
+                targetContent.style.transform = 'translateY(-10px)';
+                targetContent.classList.remove('active');
+                return;
+            }
+            
+            // Deactivate all buttons and hide all contents
+            deactivateAllButtons();
+            hideAllContents();
+            
+            // Activate clicked button and show target content
+            this.classList.add('active');
+            this.setAttribute('aria-expanded', 'true');
+            targetContent.style.display = 'block';
+            
+            // Trigger reflow
+            targetContent.offsetHeight;
+            
+            // Add active class for animation
+            targetContent.style.opacity = '1';
+            targetContent.style.transform = 'translateY(0)';
+            targetContent.classList.add('active');
+            
+            // Update content based on reference text
+            updateContent(targetId);
+        });
+    });
+    
+    // Update content when input changes
+    [referenceInput, hypothesisInput].forEach(input => {
+        input.addEventListener('input', function() {
+            const activeButton = document.querySelector('.toggle-btn.active');
+            if (activeButton) {
+                updateContent(activeButton.dataset.target);
+            }
+        });
+    });
+
+    // Text-to-Speech functionality
+    textToSpeechBtn.addEventListener('click', async function() {
+        const text = referenceInput.value.trim();
+        if (!text) {
+            alert('Please enter some text to convert to speech.');
+            return;
+        }
+
+        try {
+            // Get available voices
+            let voices = window.speechSynthesis.getVoices();
+            
+            // If voices are not loaded yet, wait for them
+            if (voices.length === 0) {
+                voices = await new Promise(resolve => {
+                    window.speechSynthesis.onvoiceschanged = () => {
+                        resolve(window.speechSynthesis.getVoices());
+                    };
+                });
+            }
+
+            // Find a female voice (prefer US English female voice)
+            const femaleVoice = voices.find(voice => 
+                voice.name.includes('female') && voice.lang.includes('en-US')
+            ) || voices.find(voice => 
+                voice.name.includes('female')
+            ) || voices[0]; // Fallback to first available voice
+
+            // Create a new SpeechSynthesisUtterance instance
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            // Configure speech settings
+            utterance.voice = femaleVoice;
+            utterance.lang = 'en-US';
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+
+            // Add visual feedback
+            textToSpeechBtn.classList.add('active');
+
+            // Speak the text
+            window.speechSynthesis.speak(utterance);
+
+            // Handle speech end
+            utterance.onend = () => {
+                textToSpeechBtn.classList.remove('active');
+            };
+
+            // Handle speech error
+            utterance.onerror = (event) => {
+                console.error('Speech synthesis error:', event);
+                textToSpeechBtn.classList.remove('active');
+                alert('Error occurred while converting text to speech. Please try again.');
+            };
+
+        } catch (error) {
+            console.error('Text-to-speech error:', error);
+            textToSpeechBtn.classList.remove('active');
+            alert('Failed to initialize text-to-speech. Please try again.');
+        }
+    });
+
+    // Add styles for the text-to-speech button
+    const style = document.createElement('style');
+    style.textContent = `
+        #textToSpeechBtn.active {
+            background-color: #0056b3;
+            color: white;
+            transform: scale(0.95);
+        }
+
+        #textToSpeechBtn {
+            transition: all 0.2s ease;
+        }
+
+        #textToSpeechBtn:hover {
+            background-color: #0056b3;
+            color: white;
+        }
+    `;
+    document.head.appendChild(style);
+});
+
+// Helper functions for content updates
+function calculateWER(reference, hypothesis) {
+    const refWords = reference.toLowerCase().split(/\s+/);
+    const hypWords = hypothesis.toLowerCase().split(/\s+/);
+    
+    // Create a matrix for Levenshtein distance
+    const matrix = Array(refWords.length + 1).fill().map(() => Array(hypWords.length + 1).fill(0));
+    
+    // Initialize first row and column
+    for (let i = 0; i <= refWords.length; i++) matrix[i][0] = i;
+    for (let j = 0; j <= hypWords.length; j++) matrix[0][j] = j;
+    
+    // Fill the matrix
+    for (let i = 1; i <= refWords.length; i++) {
+        for (let j = 1; j <= hypWords.length; j++) {
+            if (refWords[i - 1] === hypWords[j - 1]) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1, // substitution
+                    matrix[i][j - 1] + 1,     // insertion
+                    matrix[i - 1][j] + 1      // deletion
+                );
+            }
+        }
+    }
+    
+    // Calculate WER
+    return matrix[refWords.length][hypWords.length] / refWords.length;
+}
+
+function calculateWordStats(reference, hypothesis) {
+    const refWords = reference.toLowerCase().split(/\s+/);
+    const hypWords = hypothesis.toLowerCase().split(/\s+/);
+    
+    const correct_words = [];
+    const substitutions = [];
+    const insertions = [];
+    const deletions = [];
+    
+    // Create a matrix for Levenshtein distance
+    const matrix = Array(refWords.length + 1).fill().map(() => Array(hypWords.length + 1).fill(0));
+    
+    // Initialize first row and column
+    for (let i = 0; i <= refWords.length; i++) matrix[i][0] = i;
+    for (let j = 0; j <= hypWords.length; j++) matrix[0][j] = j;
+    
+    // Fill the matrix
+    for (let i = 1; i <= refWords.length; i++) {
+        for (let j = 1; j <= hypWords.length; j++) {
+            if (refWords[i - 1] === hypWords[j - 1]) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1, // substitution
+                    matrix[i][j - 1] + 1,     // insertion
+                    matrix[i - 1][j] + 1      // deletion
+                );
+            }
+        }
+    }
+    
+    // Backtrack to find operations
+    let i = refWords.length;
+    let j = hypWords.length;
+    
+    while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && refWords[i - 1] === hypWords[j - 1]) {
+            correct_words.unshift(refWords[i - 1]);
+            i--;
+            j--;
+        } else if (j > 0 && (i === 0 || matrix[i][j - 1] <= matrix[i - 1][j])) {
+            insertions.unshift(hypWords[j - 1]);
+            j--;
+        } else if (i > 0 && (j === 0 || matrix[i - 1][j] <= matrix[i][j - 1])) {
+            deletions.unshift(refWords[i - 1]);
+            i--;
+        } else {
+            substitutions.unshift([refWords[i - 1], hypWords[j - 1]]);
+            i--;
+            j--;
+        }
+    }
+    
+    return {
+        correct_words,
+        substitutions,
+        insertions,
+        deletions
+    };
+}
+
+function calculateMetrics(reference, hypothesis) {
+    const stats = calculateWordStats(reference, hypothesis);
+    const total = stats.correct_words.length + stats.substitutions.length + stats.insertions.length + stats.deletions.length;
+    
+    const tp = stats.correct_words.length;
+    const fp = stats.insertions.length;
+    const fn = stats.deletions.length;
+    const tn = 0; // Not applicable for text comparison
+    
+    const precision = tp / (tp + fp) || 0;
+    const recall = tp / (tp + fn) || 0;
+    const f1 = 2 * (precision * recall) / (precision + recall) || 0;
+    
+    return {
+        precision,
+        recall,
+        f1,
+        tp,
+        fp,
+        fn,
+        tn
+    };
+}
+
+function updateStatsGrid(stats) {
+    document.getElementById('correctWords').textContent = stats.correct_words.length;
+    document.getElementById('substitutions').textContent = stats.substitutions.length;
+    document.getElementById('insertions').textContent = stats.insertions.length;
+    document.getElementById('deletions').textContent = stats.deletions.length;
+}
+
+function updateWordLists(stats) {
+    // Update correct words list
+    const correctWordsList = document.getElementById('correctWordsList');
+    if (correctWordsList) {
+        correctWordsList.innerHTML = stats.correct_words.map(word => 
+            `<div class="word-item">${word}</div>`
+        ).join('');
+    }
+    
+    // Update substitutions list
+    const substitutionsList = document.getElementById('substitutionsList');
+    if (substitutionsList) {
+        substitutionsList.innerHTML = stats.substitutions.map(([ref, hyp]) => 
+            `<div class="word-item substitution">
+                ${ref} <span class="arrow">→</span> ${hyp}
+            </div>`
+        ).join('');
+    }
+    
+    // Update deletions list
+    const deletionsList = document.getElementById('deletionsList');
+    if (deletionsList) {
+        deletionsList.innerHTML = stats.deletions.map(word => 
+            `<div class="word-item">${word}</div>`
+        ).join('');
+    }
+}
+
+function updateTextDifferences() {
+    const referenceText = document.getElementById('reference').value.trim();
+    const hypothesisText = document.getElementById('hypothesis').value.trim();
+    const mergedDiff = document.getElementById('mergedDiff');
+    
+    if (!mergedDiff) return;
+    
+    // Split texts into words while preserving spaces
+    const refWords = referenceText.split(/(\s+)/);
+    const hypWords = hypothesisText.split(/(\s+)/);
+    
+    // Create a matrix for Levenshtein distance
+    const matrix = Array(refWords.length + 1).fill().map(() => Array(hypWords.length + 1).fill(0));
+    
+    // Initialize first row and column
+    for (let i = 0; i <= refWords.length; i++) matrix[i][0] = i;
+    for (let j = 0; j <= hypWords.length; j++) matrix[0][j] = j;
+    
+    // Fill the matrix
+    for (let i = 1; i <= refWords.length; i++) {
+        for (let j = 1; j <= hypWords.length; j++) {
+            if (refWords[i - 1] === hypWords[j - 1]) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1, // substitution
+                    matrix[i][j - 1] + 1,     // insertion
+                    matrix[i - 1][j] + 1      // deletion
+                );
+            }
+        }
+    }
+    
+    // Backtrack to find operations
+    let i = refWords.length;
+    let j = hypWords.length;
+    const operations = [];
+    
+    while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && refWords[i - 1] === hypWords[j - 1]) {
+            operations.unshift({ type: 'match', word: refWords[i - 1] });
+            i--;
+            j--;
+        } else if (j > 0 && (i === 0 || matrix[i][j - 1] <= matrix[i - 1][j])) {
+            operations.unshift({ type: 'insert', word: hypWords[j - 1] });
+            j--;
+        } else if (i > 0 && (j === 0 || matrix[i - 1][j] <= matrix[i][j - 1])) {
+            operations.unshift({ type: 'delete', word: refWords[i - 1] });
+            i--;
+        } else {
+            operations.unshift({ type: 'substitute', refWord: refWords[i - 1], hypWord: hypWords[j - 1] });
+            i--;
+            j--;
+        }
+    }
+    
+    // Generate HTML with inline differences
+    let html = '';
+    operations.forEach(op => {
+        switch (op.type) {
+            case 'match':
+                html += `<span>${op.word}</span>`;
+                break;
+            case 'insert':
+                html += `<span class="diff-insert">${op.word}</span>`;
+                break;
+            case 'delete':
+                html += `<span class="diff-delete">${op.word}</span>`;
+                break;
+            case 'substitute':
+                html += `<span class="diff-delete">${op.refWord}</span><span class="diff-sub-insert">${op.hypWord}</span>`;
+                break;
+        }
+    });
+    
+    mergedDiff.innerHTML = html;
+}
+
+function updateMetricsCharts(data) {
+    // Destroy existing charts if they exist
+    Object.values(Chart.instances).forEach(chart => chart.destroy());
+    
+    // WER Chart
+    const werCtx = document.getElementById('werChart');
+    if (werCtx) {
+        new Chart(werCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Word Error Rate'],
+                datasets: [{
+                    label: 'WER',
+                    data: [data.wer * 100],
+                    backgroundColor: data.wer > 0.5 ? '#dc2626' : '#059669',
+                    borderColor: data.wer > 0.5 ? '#dc2626' : '#059669',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `WER: ${context.raw.toFixed(2)}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: 'Percentage'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Error Types Chart
+    const errorTypeCtx = document.getElementById('errorTypeChart');
+    if (errorTypeCtx) {
+        new Chart(errorTypeCtx, {
+            type: 'pie',
+            data: {
+                labels: ['Substitutions', 'Insertions', 'Deletions'],
+                datasets: [{
+                    data: [
+                        data.word_stats.substitutions.length,
+                        data.word_stats.insertions.length,
+                        data.word_stats.deletions.length
+                    ],
+                    backgroundColor: ['#f59e0b', '#059669', '#dc2626'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${value} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Confusion Matrix Chart
+    const confusionMatrixCtx = document.getElementById('confusionMatrixChart');
+    if (confusionMatrixCtx) {
+        new Chart(confusionMatrixCtx, {
+            type: 'bar',
+            data: {
+                labels: ['True Positives', 'False Positives', 'False Negatives'],
+                datasets: [{
+                    label: 'Count',
+                    data: [data.metrics.tp, data.metrics.fp, data.metrics.fn],
+                    backgroundColor: ['#059669', '#f59e0b', '#dc2626'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Count'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Metrics Chart
+    const metricsCtx = document.getElementById('metricsChart');
+    if (metricsCtx) {
+        new Chart(metricsCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Precision', 'Recall', 'F1-Score'],
+                datasets: [{
+                    label: 'Score',
+                    data: [
+                        data.metrics.precision * 100,
+                        data.metrics.recall * 100,
+                        data.metrics.f1 * 100
+                    ],
+                    backgroundColor: ['#3b82f6', '#8b5cf6', '#ec4899'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.raw.toFixed(2)}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: 'Percentage'
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Word Stats Chart Management
+let wordStatsChart = null;
+
+function initializeWordStatsChart() {
+    const canvas = document.getElementById('wordStats');
+    if (!canvas) {
+        console.error('Word stats canvas not found');
+        return;
+    }
+
+    // Get the canvas context
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        console.error('Could not get canvas context');
+        return;
+    }
+
+    // Destroy existing chart if it exists
+    if (wordStatsChart) {
+        wordStatsChart.destroy();
+    }
+
+    // Create new chart with default data
+    wordStatsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Correct', 'Substitutions', 'Deletions', 'Insertions'],
+            datasets: [{
+                label: 'Word Statistics',
+                data: [0, 0, 0, 0],
+                backgroundColor: [
+                    'rgba(40, 167, 69, 0.8)',   // Green
+                    'rgba(255, 193, 7, 0.8)',   // Yellow
+                    'rgba(220, 53, 69, 0.8)',   // Red
+                    'rgba(23, 162, 184, 0.8)'   // Blue
+                ],
+                borderColor: [
+                    'rgba(40, 167, 69, 1)',
+                    'rgba(255, 193, 7, 1)',
+                    'rgba(220, 53, 69, 1)',
+                    'rgba(23, 162, 184, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.label}: ${context.raw}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Count'
+                    }
+                }
+            }
+        }
+    });
+
+    // Add sample data for testing
+    const sampleStats = {
+        correct_words: ['word1', 'word2', 'word3'],
+        substitutions: [['old1', 'new1'], ['old2', 'new2']],
+        deletions: ['del1', 'del2'],
+        insertions: ['ins1', 'ins2', 'ins3', 'ins4']
+    };
+    
+    updateWordStatsChart(sampleStats);
+}
+
+function updateWordStatsChart(stats) {
+    if (!wordStatsChart) {
+        console.log('Initializing word stats chart');
+        initializeWordStatsChart();
+    }
+
+    if (!stats) {
+        console.error('No stats provided for chart update');
+        return;
+    }
+
+    try {
+        wordStatsChart.data.datasets[0].data = [
+            stats.correct_words.length || 0,
+            stats.substitutions.length || 0,
+            stats.deletions.length || 0,
+            stats.insertions.length || 0
+        ];
+        
+        wordStatsChart.update();
+        console.log('Word stats chart updated with new data');
+    } catch (error) {
+        console.error('Error updating word stats chart:', error);
+    }
+}
+
+// Initialize chart when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, initializing charts');
+    initializeWordStatsChart();
+});
+
+// Update chart when toggle button is clicked
+document.querySelectorAll('.toggle-btn').forEach(button => {
+    button.addEventListener('click', function() {
+        const targetId = this.dataset.target;
+        if (targetId === 'analysisVisualization') {
+            // Reinitialize chart when visualization tab is shown
+            setTimeout(initializeWordStatsChart, 100);
+        }
+    });
+});
+
+// Add window resize handler to maintain chart responsiveness
+window.addEventListener('resize', function() {
+    if (wordStatsChart) {
+        wordStatsChart.resize();
+    }
+});
+
+// Add file upload handlers
+document.addEventListener('DOMContentLoaded', function() {
+    const referenceFileInput = document.getElementById('referenceFile');
+    const hypothesisFileInput = document.getElementById('hypothesisFile');
+    const referenceUploadStatus = document.getElementById('referenceUploadStatus');
+    const hypothesisUploadStatus = document.getElementById('hypothesisUploadStatus');
+    
+    // Reference file upload handler
+    referenceFileInput.addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+        
+        const targetTextarea = document.getElementById('reference');
+        const statusElement = referenceUploadStatus;
+        
+        if (file.type.startsWith('audio/')) {
+            await handleAudioFile(file, targetTextarea, statusElement);
+        } else {
+            // Handle text files
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/process_text', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+                
+                targetTextarea.value = result.text;
+                statusElement.replaceChildren(createStatusElement('File processed successfully!', 'success'));
+                
+            } catch (error) {
+                console.error('Error processing file:', error);
+                statusElement.replaceChildren(createStatusElement(error.message, 'error'));
+            }
+        }
+    });
+    
+    // Hypothesis file upload handler
+    hypothesisFileInput.addEventListener('change', async function() {
+        const file = this.files[0];
+        if (!file) return;
+        
+        const targetTextarea = document.getElementById('hypothesis');
+        const statusElement = hypothesisUploadStatus;
+        
+        if (file.type.startsWith('audio/')) {
+            await handleAudioFile(file, targetTextarea, statusElement);
+        } else {
+            // Handle text files
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/process_text', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server responded with status: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.error) {
+                    throw new Error(result.error);
+                }
+                
+                targetTextarea.value = result.text;
+                statusElement.replaceChildren(createStatusElement('File processed successfully!', 'success'));
+                
+            } catch (error) {
+                console.error('Error processing file:', error);
+                statusElement.replaceChildren(createStatusElement(error.message, 'error'));
+            }
+        }
+    });
+});
+
+// Add this function before handleAudioFile
+function createStatusElement(message, type = 'processing') {
+    const element = document.createElement('div');
+    element.className = `status-message ${type}`;
+    
+    if (type === 'processing') {
+        element.innerHTML = `
+            <div class="processing">
+                <div class="processing-spinner"></div>
+                <span>${message}</span>
+            </div>
+        `;
+    } else if (type === 'success') {
+        element.innerHTML = `
+            <div class="success-message">
+                <i class="fas fa-check-circle"></i>
+                <span>${message}</span>
+            </div>
+        `;
+    } else if (type === 'error') {
+        element.innerHTML = `
+            <div class="error-message">
+                <i class="fas fa-exclamation-circle"></i>
+                <span>${message}</span>
+            </div>
+        `;
+    }
+    
+    return element;
+}
+
+async function handleAudioFile(file, targetTextarea, statusElement) {
+    const processingStatus = createStatusElement('Processing audio file...');
+    statusElement.replaceChildren(processingStatus);
+    
+    try {
+        // Create FormData for the audio file
+        const formData = new FormData();
+        formData.append('audio', file);
+        
+        // Show processing status
+        processingStatus.innerHTML = `
+            <div class="processing">
+                <div class="processing-spinner"></div>
+                <span>Processing audio file...</span>
+            </div>
+        `;
+        
+        // Send the audio file to the server for processing
+        const response = await fetch('/transcribe', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `Server responded with status: ${response.status}`);
+        }
+        
+        // Parse JSON response
+        const result = await response.json();
+        
+        if (result.error) {
+            throw new Error(result.error);
+        }
+        
+        // Check for text field in response
+        if (!result.text) {
+            throw new Error('No transcription received from server');
+        }
+        
+        // Update the textarea with the transcribed text
+        targetTextarea.value = result.text;
+        
+        // Remove processing status and show success message
+        processingStatus.remove();
+        statusElement.replaceChildren(createStatusElement('Audio processed successfully!', 'success'));
+        
+    } catch (error) {
+        console.error('Error processing audio file:', error);
+        let errorMessage = 'Failed to process audio file. ';
+        
+        if (error.message.includes('Server responded')) {
+            errorMessage += 'Server error occurred. Please try again.';
+        } else if (error.message.includes('NetworkError')) {
+            errorMessage += 'Network error occurred. Please check your connection.';
+        } else {
+            errorMessage += error.message || 'Please try again.';
+        }
+        
+        // Remove processing status and show error message
+        processingStatus.remove();
+        statusElement.replaceChildren(createStatusElement(errorMessage, 'error'));
+    }
+}
+</script>
+{% endblock %} 
